@@ -1,0 +1,40 @@
+version: '3.8' # Specifies the Docker Compose file format version
+
+services:
+  # --- MSSQL Server Database Service ---
+  mssql_server: # This is the service name. Your Spring Boot app will use this name to connect!
+    image: mcr.microsoft.com/mssql/server:2019-latest # The official SQL Server image from Microsoft
+    container_name: sql_server_for_quizapp # A friendly name for the running container (optional)
+    ports:
+      - "1433:1433" # Maps port 1433 on your computer to port 1433 inside the container.
+        # This allows you to connect to SQL Server from tools on your host (e.g., SSMS).
+      # Your app won't use this mapping; it will use 'mssql_server:1433' directly.
+    environment: # Environment variables required for MSSQL Server
+      SA_PASSWORD: "Rajuraju@292" # <<< IMPORTANT: Use the EXACT same password as in application.properties!
+      ACCEPT_EULA: "Y" # You must accept the End-User License Agreement
+    volumes:
+      - mssql_data:/var/opt/mssql # Persists your database data. If you delete the container, your data remains.
+    networks:
+      - app_network # Connects this service to our custom network
+
+  # --- Your Spring Boot Application Service ---
+  quizapp: # This is the service name for your Spring Boot application
+    build: . # Tells Docker Compose to build the image using the Dockerfile in the current directory
+    container_name: quizapp_container # A friendly name for the running container (optional)
+    ports:
+      - "8080:8080" # Maps port 8080 on your computer to port 8080 inside the container.
+      # This lets you access your Spring Boot application from your browser (localhost:8080).
+    depends_on:
+      - mssql_server # Ensures that the 'mssql_server' container starts BEFORE 'quizapp'
+    networks:
+      - app_network # Connects this service to the same custom network as MSSQL
+
+# --- Define Custom Network ---
+networks:
+  app_network: # Name of our custom network
+    driver: bridge # Standard type of network for containers to communicate
+
+# --- Define Named Volume for Data Persistence ---
+volumes:
+  mssql_data: # The name of the volume to store MSSQL data
+    driver: local # Store on your local machine
